@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Avatar, { lifespan } from './Avatar'
-import { classify, GROUP_ORDER, hasDescendants, inferGenders, siblingParentOffer, type Group, type SiblingParentOffer } from './graph'
+import { classify, derivedInLaws, GROUP_ORDER, hasDescendants, inferGenders, siblingParentOffer, type Group, type SiblingParentOffer } from './graph'
 import { Close, Edit, Mars, Trash, Venus } from './Icons'
 import {
   useAddRelationship,
@@ -162,6 +162,9 @@ export default function DetailPanel({
     grouped.set(group, [...(grouped.get(group) ?? []), { rel, other, label }])
   }
 
+  const derived = derivedInLaws(member.id, relationships, genders)
+  const hasInLaws = grouped.has('In-laws') || derived.length > 0
+
   // The relationship type says what member_1 IS to member_2, so "[other] is the [type] of
   // [this member]" is stored as member_1 = other, member_2 = this member.
   const submit = () => {
@@ -300,7 +303,7 @@ export default function DetailPanel({
         </p>
       )}
 
-      {grouped.size === 0 && (
+      {grouped.size === 0 && derived.length === 0 && (
         <>
           <h4>Family</h4>
           <p className="muted">
@@ -308,11 +311,11 @@ export default function DetailPanel({
           </p>
         </>
       )}
-      {GROUP_ORDER.filter((g) => grouped.has(g)).map((g) => (
+      {GROUP_ORDER.filter((g) => grouped.has(g) || (g === 'In-laws' && hasInLaws)).map((g) => (
         <section key={g}>
           <h4>{g}</h4>
           <ul className="people">
-            {grouped.get(g)!.map(({ rel, other, label }) => {
+            {(grouped.get(g) ?? []).map(({ rel, other, label }) => {
               const o = byId.get(other)
               if (editingRel === rel.id) {
                 return (
@@ -366,6 +369,21 @@ export default function DetailPanel({
                 </li>
               )
             })}
+            {g === 'In-laws' &&
+              derived.map(({ other, label }) => {
+                const o = byId.get(other)
+                return (
+                  <li key={`derived-${other}`}>
+                    {o ? <Avatar member={o} size={36} /> : <span className="avatar" style={{ width: 36, height: 36 }} />}
+                    <div className="who">
+                      <button className="link" onClick={() => onSelect(other)}>
+                        {o ? fullName(o) : `#${other}`}
+                      </button>
+                      <span>{label}</span>
+                    </div>
+                  </li>
+                )
+              })}
           </ul>
         </section>
       ))}

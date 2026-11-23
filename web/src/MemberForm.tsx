@@ -27,7 +27,7 @@ const Req = () => (
 /**
  * One-click gender toggle: click to switch between male and female. When adding someone it starts
  * on male. When editing someone whose gender was never recorded it shows "Not set" until clicked,
- * so merely opening Edit never invents a gender.
+ * so merely opening Edit never invents a gender. Gender is required: Save stays disabled until it is set.
  */
 function GenderField({ value, onChange, required }: { value: Gender; onChange: (g: Gender) => void; required?: boolean }) {
   const chosen = value === 'male' || value === 'female'
@@ -243,7 +243,7 @@ function EditForm({ treeId, member, onClose, onSaved }: Omit<Props, 'members' | 
             <input required value={f.last_name} onChange={set('last_name')} />
           </label>
         </div>
-        <GenderField value={f.gender} onChange={(g) => setF((p) => ({ ...p, gender: g }))} />
+        <GenderField value={f.gender} onChange={(g) => setF((p) => ({ ...p, gender: g }))} required />
         <div className="row">
           <label className="field grow">
             Born
@@ -335,7 +335,10 @@ function EditForm({ treeId, member, onClose, onSaved }: Omit<Props, 'members' | 
           <button type="button" className="ghost" onClick={onClose}>
             Cancel
           </button>
-          <button disabled={save.isPending || f.first_name.trim() === '' || f.last_name.trim() === ''}>
+          <button
+            disabled={save.isPending || f.first_name.trim() === '' || f.last_name.trim() === '' || f.gender === ''}
+            title={f.gender === '' ? 'Choose a gender to save' : undefined}
+          >
             {save.isPending ? 'Saving…' : 'Save changes'}
           </button>
         </div>

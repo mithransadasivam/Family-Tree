@@ -142,6 +142,69 @@ export function classify(rel: Relationship, selfId: number, genders?: Map<number
   return { group: d.inverse, other, label }
 }
 
+const IN_LAW_TYPES = new Set([
+  'Father-in-Law', 'Mother-in-Law', 'Son-in-Law', 'Daughter-in-Law', 'Brother-in-Law', 'Sister-in-Law',
+])
+
+export interface DerivedInLaw {
+  other: number
+  label: string
+}
+
+/**
+ * In-laws nobody had to enter: the spouse of someone's child is their son/daughter-in-law, and the
+ * parents of someone's spouse are their father/mother-in-law. A child of a spouse counts too, so a
+ * second wife's daughter-in-law shows up for her without any extra link. A pair that already has a
+ * recorded link is left to that link, and a married-in spouse who was explicitly linked as the
+ * in-law of another of this person's spouses is not repeated here.
+ */
+export function derivedInLaws(
+  selfId: number,
+  rels: Relationship[],
+  genders?: Map<number, KnownGender>,
+): DerivedInLaw[] {
+  const g = buildGraph(rels)
+  const linked = new Set<number>()
+  const explicitInLaw = new Map<number, Set<number>>() // person -> people they are explicitly in-laws with
+  for (const r of rels) {
+    if (r.member_1 === selfId) linked.add(r.member_2)
+    if (r.member_2 === selfId) linked.add(r.member_1)
+    if (IN_LAW_TYPES.has(r.relationship_type_name)) {
+      add(explicitInLaw, r.member_1, r.member_2)
+      add(explicitInLaw, r.member_2, r.member_1)
+    }
+  }
+  const mine = new Set<number>([selfId, ...(g.spouses.get(selfId) ?? [])])
+  // Other partners of my spouses (a husband's other wives), who may already have claimed the in-law.
+  const coSpouses = new Set<number>()
+  for (const sp of g.spouses.get(selfId) ?? []) for (const c of g.spouses.get(sp) ?? []) if (!mine.has(c)) coSpouses.add(c)
+  const out = new Map<number, string>()
+  const pick = (id: number, male: string, female: string, neutral: string) => {
+    const x = genders?.get(id)
+    return x === 'male' ? male : x === 'female' ? female : neutral
+  }
+
+  // Spouses of my children (or my spouses' children).
+  for (const owner of mine) {
+    for (const child of g.children.get(owner) ?? []) {
+      for (const s of g.spouses.get(child) ?? []) {
+        if (mine.has(s) || linked.has(s) || out.has(s)) continue
+        if (g.parents.get(s)?.has(selfId)) continue
+        if ([...coSpouses].some((q) => explicitInLaw.get(s)?.has(q))) continue
+        out.set(s, pick(s, 'Son-in-Law', 'Daughter-in-Law', 'Child-in-law'))
+      }
+    }
+  }
+  // Parents of my spouse(s).
+  for (const spouse of g.spouses.get(selfId) ?? []) {
+    for (const p of g.parents.get(spouse) ?? []) {
+      if (mine.has(p) || linked.has(p) || out.has(p)) continue
+      out.set(p, pick(p, 'Father-in-Law', 'Mother-in-Law', 'Parent-in-law'))
+    }
+  }
+  return [...out].map(([other, label]) => ({ other, label }))
+}
+
 export interface Graph {
   parents: Map<number, Set<number>>
   children: Map<number, Set<number>>
