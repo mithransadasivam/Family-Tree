@@ -54,7 +54,10 @@ export function layoutForest(forest: Unit[]) {
       return p
     })
     const half = unitWidth(u) / 2
-    const mid = kids.length ? (kids[0].cx + kids[kids.length - 1].cx) / 2 : left + sw / 2
+    // Centre over where the child links land (the first person of each child unit), not over the
+    // middle of each unit: a child who is half of a couple sits off-centre, and centring on the
+    // couple would make the line to the outer child much longer than the line to the other.
+    const mid = kids.length ? (personX(kids[0], 0) + personX(kids[kids.length - 1], 0)) / 2 : left + sw / 2
     const cx = Math.min(Math.max(mid, left + half), left + sw - half)
     return { unit: u, cx, y: depth * (H + VG) + H / 2, depth, kids }
   }
