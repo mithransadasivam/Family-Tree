@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useCommunityTree } from './communityQueries'
 import DetailPanel from './DetailPanel'
 import { Back, Search } from './Icons'
@@ -25,8 +25,10 @@ export default function CommunityTreePage() {
     detail.data?.members,
     detail.data?.relationships,
   )
-  const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [focus, setFocus] = useState<{ id: number; n: number } | null>(null)
+  // Arriving from a search result (?person=ID): open that person so their parents and relatives show.
+  const start = Number(useSearchParams()[0].get('person')) || null
+  const [selectedId, setSelectedId] = useState<number | null>(start)
+  const [focus, setFocus] = useState<{ id: number; n: number } | null>(start ? { id: start, n: 1 } : null)
   const [query, setQuery] = useState('')
 
   const tree = detail.data?.tree

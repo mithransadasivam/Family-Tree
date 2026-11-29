@@ -169,8 +169,12 @@ export interface CommunityPerson {
   last_name: string
   gender: Gender
   age: number | null
+  /** Null when not recorded or hidden by its owner. */
+  birth_year: number | null
   deceased: boolean
   phone: string
+  /** The shared family this person is in, so a result can open that tree on them. */
+  tree_id: number
 }
 
 export interface CommunityRequest {

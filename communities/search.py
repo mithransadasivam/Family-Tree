@@ -46,15 +46,15 @@ def inferred_genders(tree_ids):
     return out
 
 
-def parse_int(value, low=0, high=130):
+def parse_int(value, low=0, high=130, label='Ages'):
     if value in (None, ''):
         return None
     try:
         n = int(value)
     except (TypeError, ValueError):
-        raise ValueError('Ages must be whole numbers')
+        raise ValueError(f'{label} must be whole numbers')
     if not low <= n <= high:
-        raise ValueError(f'Ages must be between {low} and {high}')
+        raise ValueError(f'{label} must be between {low} and {high}')
     return n
 
 
@@ -83,6 +83,12 @@ def search_people(community, params, today=None):
             # Still age_max today means born after (today - (age_max + 1) years).
             qs = qs.filter(birth_date__gt=years_before(today, age_max + 1))
 
+    # Born in a given year. A birth date its owner hid is never matched, so a hidden year cannot be
+    # found by guessing it.
+    year = parse_int(params.get('birth_year'), low=1000, high=today.year, label='The birth year')
+    if year is not None:
+        qs = qs.filter(birth_date__year=year, birth_date_public=True)
+
     living = params.get('living')
     if living == 'yes':
         qs = qs.filter(death_date__isnull=True)
@@ -104,6 +110,9 @@ def search_people(community, params, today=None):
             'last_name': m.last_name,
             'gender': gender,
             'age': age_of(m, today),
+            'birth_year': m.birth_date.year if m.birth_date and m.birth_date_public else None,
+            # Which shared family the person is in, so the page can open that tree on them.
+            'tree_id': m.tree_id,
             'deceased': bool(m.death_date),
             # A private number is never shown to the community.
             'phone': m.phone if m.phone_public else '',

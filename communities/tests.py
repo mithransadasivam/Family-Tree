@@ -144,3 +144,76 @@ class HiddenBirthDateAndPhotoTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.shown.refresh_from_db()
         self.assertFalse(self.shown.birth_date_public or self.shown.photo_public)
+
+
+class BirthYearSearchTests(TestCase):
+    """Search by birth year (and gender): who is found, who is never leaked, and where to open them."""
+
+    def setUp(self):
+        from datetime import date
+        self.owner = make_user('owner')
+        self.viewer = make_user('viewer')
+        self.community = Community.objects.create(name='Village', owner=self.viewer)
+        for u, role in ((self.viewer, 'owner'), (self.owner, 'member')):
+            CommunityMember.objects.create(community=self.community, user=u, role=role)
+        self.tree = make_tree(self.owner, 'Family')
+        self.other_tree = make_tree(self.owner, 'Second')
+        CommunityTree.objects.create(community=self.community, tree=self.tree, added_by=self.owner)
+        CommunityTree.objects.create(community=self.community, tree=self.other_tree, added_by=self.owner)
+        mk = lambda tree, name, g, y, **kw: FamilyMember.objects.create(
+            tree=tree, first_name=name, gender=g, birth_date=date(y, 6, 1) if y else None, **kw)
+        self.boy = mk(self.tree, 'Boy2010', 'male', 2010)
+        self.girl = mk(self.tree, 'Girl2010', 'female', 2010)
+        self.girl_b = mk(self.other_tree, 'GirlB2010', 'female', 2010)
+        mk(self.tree, 'Boy2011', 'male', 2011)
+        mk(self.tree, 'NoDate', 'male', None)
+        self.hidden = mk(self.tree, 'Hidden2010', 'male', 2010, birth_date_public=False)
+        self.gone = mk(self.tree, 'Gone2010', 'male', 2010, death_date=date(2020, 1, 1))
+
+    def search(self, **params):
+        from urllib.parse import urlencode
+        res = client_for(self.viewer).get(f'/api/communities/{self.community.id}/people/?{urlencode(params)}')
+        return res
+
+    def names(self, **params):
+        return sorted(r['first_name'] for r in self.search(**params).json()['results'])
+
+    def test_born_in_a_year(self):
+        self.assertEqual(self.names(birth_year=2010), ['Boy2010', 'Girl2010', 'GirlB2010', 'Gone2010'])
+
+    def test_boys_and_girls_separately(self):
+        self.assertEqual(self.names(birth_year=2010, gender='male'), ['Boy2010', 'Gone2010'])
+        self.assertEqual(self.names(birth_year=2010, gender='female'), ['Girl2010', 'GirlB2010'])
+
+    def test_living_only_still_works_with_a_year(self):
+        self.assertEqual(self.names(birth_year=2010, gender='male', living='yes'), ['Boy2010'])
+
+    def test_a_hidden_birth_date_is_never_matched_or_shown(self):
+        self.assertNotIn('Hidden2010', self.names(birth_year=2010))
+        rows = {r['first_name']: r for r in self.search().json()['results']}
+        self.assertIsNone(rows['Hidden2010']['birth_year'])
+        self.assertEqual(rows['Boy2010']['birth_year'], 2010)
+
+    def test_results_say_which_family_to_open(self):
+        rows = {r['first_name']: r for r in self.search(birth_year=2010).json()['results']}
+        self.assertEqual(rows['Boy2010']['tree_id'], self.tree.id)
+        self.assertEqual(rows['GirlB2010']['tree_id'], self.other_tree.id)
+
+    def test_only_families_shared_with_the_community_are_searched(self):
+        from datetime import date
+        private = make_tree(self.owner, 'Not shared')
+        FamilyMember.objects.create(tree=private, first_name='Secret2010', gender='male', birth_date=date(2010, 1, 1))
+        self.assertNotIn('Secret2010', self.names(birth_year=2010))
+
+    def test_bad_years_are_refused_clearly(self):
+        for bad in ('abc', '12', '3000'):
+            res = self.search(birth_year=bad)
+            self.assertEqual(res.status_code, 400, bad)
+            self.assertIn('birth year', res.json()['error'].lower())
+
+    def test_no_year_leaves_the_search_as_it_was(self):
+        self.assertEqual(len(self.names()), 7)  # everyone in the shared families
+
+    def test_non_members_still_cannot_search(self):
+        self.assertEqual(client_for(make_user('stranger')).get(
+            f'/api/communities/{self.community.id}/people/?birth_year=2010').status_code, 404)

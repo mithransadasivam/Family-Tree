@@ -29,26 +29,30 @@ function People({ id, hasFamilies }: { id: number; hasFamilies: boolean }) {
   const [gender, setGender] = useState<GenderFilter>('')
   const [ageMin, setAgeMin] = useState('')
   const [ageMax, setAgeMax] = useState('')
+  const [year, setYear] = useState('')
   const [limit, setLimit] = useState(PAGE)
 
   const dName = useDebounced(name.trim())
   const dMin = useDebounced(ageMin.trim())
   const dMax = useDebounced(ageMax.trim())
+  const dYear = useDebounced(year.trim())
   const params = new URLSearchParams()
   if (dName) params.set('q', dName)
   if (gender) params.set('gender', gender)
   if (dMin) params.set('age_min', dMin)
   if (dMax) params.set('age_max', dMax)
+  if (dYear) params.set('birth_year', dYear)
   params.set('living', 'yes') // only people who are alive
   params.set('limit', String(limit))
   const people = useCommunityPeople(id, params.toString())
 
-  const filtered = Boolean(dName || gender || dMin || dMax)
+  const filtered = Boolean(dName || gender || dMin || dMax || dYear)
   const clear = () => {
     setName('')
     setGender('')
     setAgeMin('')
     setAgeMax('')
+    setYear('')
     setLimit(PAGE)
   }
   // Any change to a filter starts the list from the top again.
@@ -97,6 +101,17 @@ function People({ id, hasFamilies }: { id: number; hasFamilies: boolean }) {
             </div>
           </div>
           <div className="field">
+            Born in
+            <input
+              className="age-input"
+              inputMode="numeric"
+              placeholder="Year"
+              aria-label="Birth year"
+              value={year}
+              onChange={(e) => change(setYear)(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            />
+          </div>
+          <div className="field">
             Age
             <div className="row">
               <input
@@ -125,8 +140,8 @@ function People({ id, hasFamilies }: { id: number; hasFamilies: boolean }) {
           )}
         </div>
         <p className="muted small">
-          To search by one age, put the same number in both boxes. Only living people are listed, and age filters need a
-          birth date.
+          To search by one age, put the same number in both boxes. Only living people are listed, and the age and birth
+          year filters need a birth date that its owner has not hidden. Click a person to open their family tree.
         </p>
       </div>
 
@@ -145,13 +160,16 @@ function People({ id, hasFamilies }: { id: number; hasFamilies: boolean }) {
         {people.data?.results.map((p) => (
           <li key={p.id} className="request person-row">
             <div>
-              <strong>
-                {p.first_name} {p.last_name}
-              </strong>
+              <Link className="person-link" to={`/communities/${id}/trees/${p.tree_id}?person=${p.id}`}>
+                <strong>
+                  {p.first_name} {p.last_name}
+                </strong>
+              </Link>
               {p.gender === 'male' && <Mars size={14} className="gender-inline" aria-label="Male" />}
               {p.gender === 'female' && <Venus size={14} className="gender-inline" aria-label="Female" />}
               <div className="muted small">
                 {p.deceased ? 'Deceased' : p.age !== null ? `${p.age} years old` : 'Age not recorded'}
+                {p.birth_year !== null && ` · born ${p.birth_year}`}
               </div>
             </div>
             {p.phone && (

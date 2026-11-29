@@ -1910,6 +1910,16 @@ button.profile-chip {
 .phone-link:hover {
   color: var(--gold);
 }
+/* A search result's name: opens that person's family tree. */
+.person-link {
+  color: var(--ink);
+  text-decoration: none;
+}
+.person-link:hover strong,
+.person-link:focus-visible strong {
+  color: var(--gold);
+  text-decoration: underline;
+}
 .field .hint {
   text-transform: none;
   letter-spacing: 0;
