@@ -5,6 +5,7 @@ import Backdrop from './Backdrop'
 import CommunitiesPage from './CommunitiesPage'
 import ApprovePage from './ApprovePage'
 import CommunityPage from './CommunityPage'
+import CommunityTreePage from './CommunityTreePage'
 import LoginPage from './LoginPage'
 import ManagePage from './ManagePage'
 import ProfilePage from './ProfilePage'
@@ -36,6 +37,7 @@ export function AppRoutes() {
         <Route path="/approve/:kind/:requestId" element={<ApprovePage />} />
         <Route path="/communities" element={<CommunitiesPage />} />
         <Route path="/communities/:communityId" element={<CommunityPage />} />
+<Route path="/communities/:communityId/trees/:treeId" element={<CommunityTreePage />} />
         <Route path="/trees/:treeId" element={<TreePage />} />
         <Route path="/trees/:treeId/manage" element={<ManagePage />} />
         {/* Superusers only: read-only look at every family (the server enforces it too). */}

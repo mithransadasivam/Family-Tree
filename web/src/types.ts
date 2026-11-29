@@ -145,6 +145,8 @@ export interface Community {
 export interface CommunityDetail extends Community {
   /** The family trees you own, and whether each is shared with this community. */
   my_trees: { id: number; tree_name: string; shared: boolean }[]
+  /** Every family shared with this community, for any member to open (view only). */
+  shared_trees: { id: number; tree_name: string; member_count: number }[]
   pending_requests?: number
 }
 
@@ -217,4 +219,11 @@ export interface ApprovalRequest {
   tree_name?: string
   status: 'pending' | 'approved' | 'rejected'
   created_at: string
+}
+
+/** A family shared with a community: its people and links, as a community member may see them. */
+export interface CommunityTreeDetail {
+  tree: { id: number; tree_name: string }
+  members: Member[]
+  relationships: Relationship[]
 }

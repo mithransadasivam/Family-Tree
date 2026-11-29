@@ -215,9 +215,9 @@ export default function CommunityPage() {
           </p>
         )}
         <p className="muted small">
-          Sharing a family lets members of this community find the people in it: name, gender, age and any public phone
-          number. Photos, addresses, emails, private numbers and the family tree itself are never shown. You can stop
-          sharing at any time.
+          Sharing a family lets members of this community search its people and open the whole family tree, view only.
+          They see names, photos, dates, places and how everyone is related. Phone numbers, emails and addresses stay
+          hidden unless you marked them public (the eye button when editing a person). You can stop sharing at any time.
         </p>
         {d.my_trees.length === 0 && <p className="muted">You do not own a family yet. Create one from the <Link to="/">families page</Link>, or ask the owner of your family to share it here.</p>}
         <ul className="plain">
@@ -262,6 +262,28 @@ export default function CommunityPage() {
       </header>
 
       {needsShare && familiesCard}
+      {d.shared_trees.length > 0 && (
+        <section className="card rise" style={{ '--i': 1 } as CSSProperties}>
+          <h3>Family trees</h3>
+          <p className="muted small">Open a family to see its full tree. These are view only.</p>
+          <ul className="plain">
+            {d.shared_trees.map((t) => (
+              <li key={t.id} className="request">
+                <span>
+                  <strong>{t.tree_name}</strong>
+                  <span className="muted small">
+                    {' '}
+                    · {t.member_count} {t.member_count === 1 ? 'person' : 'people'}
+                  </span>
+                </span>
+                <Link className="btn-link" to={`/communities/${id}/trees/${t.id}`}>
+                  View tree
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <People id={id} hasFamilies={d.tree_count > 0} />
 
       {!needsShare && familiesCard}

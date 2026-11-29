@@ -7,6 +7,7 @@ import type {
   CommunityFound,
   CommunityMemberRow,
   CommunityPerson,
+  CommunityTreeDetail,
   CommunityRequest,
 } from './types'
 
@@ -47,6 +48,13 @@ export const useCommunityPeople = (id: number, query: string) =>
     queryKey: ['community-people', id, query],
     queryFn: () => api<{ count: number; results: CommunityPerson[] }>(ENDPOINTS.communityPeople(id, query)),
     placeholderData: keepPreviousData,
+  })
+
+/** One family shared with this community: read-only people and links (private details already hidden). */
+export const useCommunityTree = (communityId: number, treeId: number) =>
+  useQuery({
+    queryKey: ['community-tree', communityId, treeId],
+    queryFn: () => api<CommunityTreeDetail>(ENDPOINTS.communityTree(communityId, treeId)),
   })
 
 export function useShareTree(communityId: number) {

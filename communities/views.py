@@ -3,7 +3,11 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from family_members.models import FamilyMember
+from family_members.serializers import FamilyMemberSerializer
 from family_trees.models import FamilyTree
+from relationships.models import Relationship
+from relationships.serializers import RelationshipSerializer
 from users.models import User
 from django.utils import timezone
 from datetime import timedelta
@@ -113,6 +117,10 @@ class CommunityDetailView(APIView):
         data['my_trees'] = [
             {'id': t.id, 'tree_name': t.tree_name, 'shared': t.id in shared}
             for t in FamilyTree.objects.filter(owner=user, is_active=True).order_by('tree_name')
+        ]
+        data['shared_trees'] = [
+            {'id': t.id, 'tree_name': t.tree_name, 'member_count': t.family_members.count()}
+            for t in FamilyTree.objects.filter(shared_in__community=community, is_active=True).order_by('tree_name')
         ]
         if mem.role == 'owner':
             data['pending_requests'] = community.join_requests.filter(status='pending').count()
@@ -311,6 +319,30 @@ class CommunityTreesView(APIView):
 
 
 class CommunityTreeDetailView(APIView):
+    def get(self, request, community_id, tree_id):
+        """Read-only: a tree shared with this community, as a community member may see it.
+
+        The same people and links the family itself sees, but private phone numbers, emails and
+        addresses stay hidden (the serializer blanks them for anyone who is not the tree owner or the
+        person themself). Nothing here can change the tree.
+        """
+        user = current_user(request)
+        community, mem, error = get_member_community(community_id, user)
+        if error:
+            return error
+        shared = CommunityTree.objects.filter(
+            community=community, tree_id=tree_id, tree__is_active=True).select_related('tree').first()
+        if not shared:
+            return err('That family is not shared here', status.HTTP_404_NOT_FOUND)
+        tree = shared.tree
+        members = FamilyMember.objects.filter(tree=tree).select_related('tree')
+        rels = Relationship.objects.filter(tree=tree).select_related('relationship_type')
+        return Response({
+            'tree': {'id': tree.id, 'tree_name': tree.tree_name},
+            'members': FamilyMemberSerializer(members, many=True, context={'viewer': user}).data,
+            'relationships': RelationshipSerializer(rels, many=True).data,
+        })
+
     def delete(self, request, community_id, tree_id):
         user = current_user(request)
         community, mem, error = get_member_community(community_id, user)
