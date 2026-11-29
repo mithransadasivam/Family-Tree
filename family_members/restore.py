@@ -31,13 +31,14 @@ from .models import FamilyMember, StaffDeletedMember
 # column added later has to be chosen here on purpose.
 PERSON_FIELDS = (
     'id', 'user_id', 'first_name', 'last_name', 'gender', 'phone', 'phone_public', 'email', 'address',
-    'photo_url', 'birth_date', 'birth_place', 'death_date', 'death_place', 'created_by_id',
+    'photo_url', 'photo_public', 'birth_date', 'birth_date_public', 'birth_place', 'death_date',
+    'death_place', 'created_by_id',
     'created_at', 'updated_at',
 )
 # Columns copied straight back (the rest need checks first, or are set by the database).
 PLAIN_FIELDS = (
     'first_name', 'last_name', 'gender', 'phone', 'phone_public', 'email', 'address', 'photo_url',
-    'birth_date', 'birth_place', 'death_date', 'death_place',
+    'birth_date', 'birth_place', 'death_date', 'death_place', 'photo_public', 'birth_date_public',
 )
 
 

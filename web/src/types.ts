@@ -127,7 +127,11 @@ export interface Member {
   /** Id of the user account this person is linked to, if any. */
   user: number | null
   photo_url: string
+  /** False = the photo is hidden from everyone but the family owner and the person. */
+  photo_public: boolean
   birth_date: string | null
+  /** False = the birth date (and age) is hidden from everyone but the family owner and the person. */
+  birth_date_public: boolean
   birth_place: string
   death_date: string | null
   death_place: string

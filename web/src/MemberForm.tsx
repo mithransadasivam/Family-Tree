@@ -198,8 +198,10 @@ function EditForm({ treeId, member, onClose, onSaved }: Omit<Props, 'members' | 
     last_name: member.last_name,
     gender: (member.gender ?? '') as Gender,
     birth_date: member.birth_date ?? '',
+    birth_date_public: member.birth_date_public ?? true,
     birth_place: member.birth_place,
     photo_url: member.photo_url,
+    photo_public: member.photo_public ?? true,
     phone: member.phone,
     phone_public: member.phone_public,
     email: member.email,
@@ -245,24 +247,51 @@ function EditForm({ treeId, member, onClose, onSaved }: Omit<Props, 'members' | 
         </div>
         <GenderField value={f.gender} onChange={(g) => setF((p) => ({ ...p, gender: g }))} required />
         <div className="row">
-          <label className="field grow">
-            Born
-            <input
-              type="date"
-              value={f.birth_date}
-              max={new Date().toLocaleDateString('en-CA')}
-              onChange={set('birth_date')}
-            />
-          </label>
+          <div className="field grow">
+            <span>Born</span>
+            <div className="row wrap">
+              <input
+                className="grow"
+                type="date"
+                aria-label="Birth date"
+                value={f.birth_date}
+                max={new Date().toLocaleDateString('en-CA')}
+                onChange={set('birth_date')}
+              />
+              {!staff && (
+                <EyeToggle
+                  on={f.birth_date_public}
+                  onChange={(v) => setF((p) => ({ ...p, birth_date_public: v }))}
+                  label="birth date"
+                />
+              )}
+            </div>
+          </div>
           <label className="field grow">
             Birthplace
             <input value={f.birth_place} onChange={set('birth_place')} />
           </label>
         </div>
-        <label className="field">
-          Photo link
-          <input type="url" placeholder="https://…" value={f.photo_url} onChange={set('photo_url')} />
-        </label>
+        <div className="field">
+          <span>Photo link</span>
+          <div className="row wrap">
+            <input
+              className="grow"
+              type="url"
+              placeholder="https://…"
+              aria-label="Photo link"
+              value={f.photo_url}
+              onChange={set('photo_url')}
+            />
+            {!staff && (
+              <EyeToggle
+                on={f.photo_public}
+                onChange={(v) => setF((p) => ({ ...p, photo_public: v }))}
+                label="photo"
+              />
+            )}
+          </div>
+        </div>
         {!staff && (
         <div className="field">
           <span>Phone</span>
@@ -318,8 +347,8 @@ function EditForm({ treeId, member, onClose, onSaved }: Omit<Props, 'members' | 
         )}
         {!staff && (
           <p className="muted small">
-            Open eye: shown to the family (and the phone also to communities the family is shared with). Slashed eye:
-            only the family owner and this person can see it.
+            Open eye: shown to the family and to any community the family is shared with. Slashed eye: only the family
+            owner and this person can see it.
           </p>
         )}
         <p className="muted small">

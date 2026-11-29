@@ -29,7 +29,7 @@ def years_before(today, years):
 
 
 def age_of(member, today):
-    if member.death_date or not member.birth_date:
+    if member.death_date or not member.birth_date or not member.birth_date_public:
         return None
     b = member.birth_date
     return today.year - b.year - ((today.month, today.day) < (b.month, b.day))
@@ -75,7 +75,8 @@ def search_people(community, params, today=None):
     if age_min is not None and age_max is not None and age_min > age_max:
         raise ValueError('The minimum age is above the maximum age')
     if age_min is not None or age_max is not None:
-        qs = qs.filter(death_date__isnull=True, birth_date__isnull=False)  # ages are for living people
+        # Ages are for living people, and only where the birth date is not hidden.
+        qs = qs.filter(death_date__isnull=True, birth_date__isnull=False, birth_date_public=True)
         if age_min is not None:
             qs = qs.filter(birth_date__lte=years_before(today, age_min))
         if age_max is not None:

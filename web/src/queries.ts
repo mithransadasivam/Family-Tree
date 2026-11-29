@@ -223,8 +223,10 @@ export interface MemberInput {
   last_name: string
   gender: Gender
   birth_date: string
+  birth_date_public: boolean
   birth_place: string
   photo_url: string
+  photo_public: boolean
   phone: string
   phone_public: boolean
   email: string
@@ -243,6 +245,8 @@ const withoutPhone = ({
   email_public: _ev,
   address: _a,
   address_public: _av,
+  birth_date_public: _bp,
+  photo_public: _pp,
   ...rest
 }: ReturnType<typeof toPayload>) => rest
 
@@ -444,7 +448,9 @@ export function useRestore(treeId: number) {
         address: m.address,
         address_public: m.address_public,
         photo_url: m.photo_url,
+        photo_public: m.photo_public,
         birth_date: m.birth_date,
+        birth_date_public: m.birth_date_public,
         birth_place: m.birth_place,
         death_date: m.death_date,
         death_place: m.death_place,

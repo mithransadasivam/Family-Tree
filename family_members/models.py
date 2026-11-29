@@ -25,8 +25,12 @@ class FamilyMember(models.Model):
     email_public = models.BooleanField(default=False)
     address = models.TextField(blank=True)
     address_public = models.BooleanField(default=False)
+    # Unlike the contact details above these default to visible (that is how they have always been
+    # shown). When hidden, only the tree owner and the person themself see the value.
     photo_url = models.URLField(max_length=500, blank=True)
+    photo_public = models.BooleanField(default=True)
     birth_date = models.DateField(null=True, blank=True)
+    birth_date_public = models.BooleanField(default=True)
     birth_place = models.CharField(max_length=255, blank=True)
     death_date = models.DateField(null=True, blank=True)
     death_place = models.CharField(max_length=255, blank=True)

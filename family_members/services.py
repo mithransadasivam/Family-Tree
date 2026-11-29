@@ -15,7 +15,7 @@ from relationships.services import TREE_DELETED, lock_tree, snapshot as link_sna
 from utils.errors import ServiceError
 
 from .models import FamilyMember
-from .serializers import PRIVATE_FIELDS, FamilyMemberSerializer, can_see_private
+from .serializers import HIDEABLE_FIELDS, PRIVATE_FIELDS, FamilyMemberSerializer, can_see_private
 
 # What a snapshot / field-level history may contain. Deliberately NOT phone, email or address (private).
 AUDIT_FIELDS = (
@@ -81,6 +81,9 @@ def update_member(member, data, actor, staff=False):
     if not can_see_private(member, actor):
         # Someone who cannot see private details must not overwrite them or make them public.
         hidden = {name for pair in PRIVATE_FIELDS for name in pair}
+        hidden |= {flag for _, flag, _ in HIDEABLE_FIELDS}
+        # A birth date or photo that is currently hidden is not theirs to overwrite either.
+        hidden |= {field for field, flag, _ in HIDEABLE_FIELDS if not getattr(member, flag)}
         data = {k: v for k, v in data.items() if k not in hidden}
     serializer = FamilyMemberSerializer(member, data=data, partial=True, context={'viewer': actor})
     if not serializer.is_valid():

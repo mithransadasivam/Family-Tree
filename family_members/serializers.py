@@ -15,6 +15,9 @@ def can_see_phone(member, viewer):
 
 # Each private detail and the eye flag that opens it up to the whole family.
 PRIVATE_FIELDS = (('phone', 'phone_public'), ('email', 'email_public'), ('address', 'address_public'))
+# Shown unless hidden. Anyone in the family may edit the value while it is shown; only the owner and
+# the person themself can change the flag, or see/edit the value once it is hidden.
+HIDEABLE_FIELDS = (('birth_date', 'birth_date_public', None), ('photo_url', 'photo_public', ''))
 
 
 class FamilyMemberSerializer(serializers.ModelSerializer):
@@ -27,6 +30,9 @@ class FamilyMemberSerializer(serializers.ModelSerializer):
             for field, flag in PRIVATE_FIELDS:
                 if not getattr(instance, flag):
                     data[field] = ''
+            for field, flag, blank in HIDEABLE_FIELDS:
+                if not getattr(instance, flag):
+                    data[field] = blank
         return data
 
     def validate_tree(self, tree):
@@ -81,8 +87,8 @@ class FamilyMemberSerializer(serializers.ModelSerializer):
         model = FamilyMember
         fields = [
             'id', 'tree', 'user', 'first_name', 'last_name', 'gender',
-            'phone', 'phone_public', 'email', 'email_public', 'address', 'address_public', 'photo_url',
-            'birth_date', 'birth_place', 'death_date', 'death_place',
+            'phone', 'phone_public', 'email', 'email_public', 'address', 'address_public',
+            'photo_url', 'photo_public', 'birth_date', 'birth_date_public', 'birth_place', 'death_date', 'death_place',
             'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at', 'created_by']
