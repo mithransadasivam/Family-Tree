@@ -6,6 +6,7 @@ import CommunitiesPage from './CommunitiesPage'
 import ApprovePage from './ApprovePage'
 import CommunityPage from './CommunityPage'
 import CommunityTreePage from './CommunityTreePage'
+import LinkedTreePage from './LinkedTreePage'
 import LoginPage from './LoginPage'
 import ManagePage from './ManagePage'
 import ProfilePage from './ProfilePage'
@@ -40,6 +41,7 @@ export function AppRoutes() {
 <Route path="/communities/:communityId/trees/:treeId" element={<CommunityTreePage />} />
         <Route path="/trees/:treeId" element={<TreePage />} />
         <Route path="/trees/:treeId/manage" element={<ManagePage />} />
+<Route path="/trees/:treeId/linked" element={<LinkedTreePage />} />
         {/* Superusers only: read-only look at every family (the server enforces it too). */}
         <Route element={<RequireSuperuser />}>
           <Route path="/staff/trees" element={<StaffTreesPage />} />

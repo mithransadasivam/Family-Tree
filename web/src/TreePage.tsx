@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import DetailPanel from './DetailPanel'
-import { Back, Gear, Plus, Poster, Search } from './Icons'
+import { Back, Gear, Plus, Poster, Search, Users } from './Icons'
+import { useTreeLinks } from './linkQueries'
 import MemberForm from './MemberForm'
 import PosterDialog from './PosterDialog'
 import { isTreeOwner } from './permissions'
@@ -22,6 +23,8 @@ export default function TreePage() {
   const canDelete = isTreeOwner(tree, me.data)
   const members = useMembers(treeId)
   const rels = useRelationships(treeId)
+  const links = useTreeLinks(treeId)
+  const hasLinks = (links.data ?? []).some((l) => l.status === 'approved')
 
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [focus, setFocus] = useState<{ id: number; n: number } | null>(null)
@@ -114,6 +117,11 @@ export default function TreePage() {
           <button className="ghost" onClick={() => setPosterOpen(true)} disabled={forest.length === 0}>
             <Poster size={16} /> <span className="label">Poster</span>
           </button>
+          {hasLinks && (
+            <Link to={`/trees/${treeId}/linked`} className="btn-link">
+              <Users size={16} /> <span className="label">Linked families</span>
+            </Link>
+          )}
           <Link to={`/trees/${treeId}/manage`} className="btn-link">
             <Gear size={16} /> <span className="label">Manage</span>
           </Link>

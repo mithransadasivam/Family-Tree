@@ -213,7 +213,7 @@ export const fullName = (m: Pick<Member, 'first_name' | 'last_name'>) =>
 /** A pending request to join a community or a family, as the owner sees it when opening the emailed link. */
 export interface ApprovalRequest {
   id: number
-  kind: 'community' | 'tree'
+  kind: 'community' | 'tree' | 'link'
   target_id: number
   target_name: string
   requester_name: string
@@ -228,6 +228,31 @@ export interface ApprovalRequest {
 /** A family shared with a community: its people and links, as a community member may see them. */
 export interface CommunityTreeDetail {
   tree: { id: number; tree_name: string }
+  members: Member[]
+  relationships: Relationship[]
+}
+
+/** A relationship between a person in one family and a person in another ("A is the Brother of B"). */
+export interface TreeLink {
+  id: number
+  status: 'pending' | 'approved' | 'rejected'
+  tree_a: { id: number; name: string }
+  tree_b: { id: number; name: string }
+  member_a: { id: number; name: string }
+  member_b: { id: number; name: string }
+  relationship_type: number
+  relationship_type_name: string
+  requested_by: string
+  /** True for the owner of the other family, who has to approve a pending link. */
+  can_decide: boolean
+  can_remove: boolean
+  created_at: string
+}
+
+/** A family together with the families linked to it: everyone, and the links as relationships (negative ids). */
+export interface LinkedTreeDetail {
+  tree: { id: number; tree_name: string }
+  trees: { id: number; tree_name: string }[]
   members: Member[]
   relationships: Relationship[]
 }

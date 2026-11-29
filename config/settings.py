@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     'edit_history',
     'join_requests',
     'communities',
+    'tree_links',
 ]
 
 MIDDLEWARE = [

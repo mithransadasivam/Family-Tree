@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Back, Check, Copy, Plus } from './Icons'
+import LinkedFamilies from './LinkedFamilies'
 import { isTreeOwner } from './permissions'
 import {
   useDecideJoinRequest,
@@ -161,6 +162,8 @@ export default function ManagePage() {
           </div>
         </section>
       )}
+
+      <LinkedFamilies treeId={treeId} isOwner={isOwner} />
 
       <section className="card rise" style={i(2)}>
         <h3>Recent changes</h3>

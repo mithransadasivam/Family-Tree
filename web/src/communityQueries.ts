@@ -132,7 +132,7 @@ export function useCommunityActions(communityId: number) {
 }
 
 const approvalPath = (kind: string, id: number) =>
-  kind === 'tree' ? ENDPOINTS.joinRequest(id) : ENDPOINTS.communityRequest(id)
+  kind === 'tree' ? ENDPOINTS.joinRequest(id) : kind === 'link' ? ENDPOINTS.treeLink(id) : ENDPOINTS.communityRequest(id)
 
 export const useApprovalRequest = (kind: string, id: number) =>
   useQuery({
@@ -150,6 +150,7 @@ export function useDecideApproval(kind: string, id: number) {
         qc.invalidateQueries({ queryKey: ['community-requests'] }),
         qc.invalidateQueries({ queryKey: ['community-members'] }),
         qc.invalidateQueries({ queryKey: ['join-requests'] }),
+        qc.invalidateQueries({ queryKey: ['tree-links'] }),
         qc.invalidateQueries({ queryKey: ['communities'] }),
       ]),
   })
