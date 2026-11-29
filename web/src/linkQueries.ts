@@ -34,6 +34,7 @@ export function useTreeLinkActions(treeId: number) {
     Promise.all([
       qc.invalidateQueries({ queryKey: ['tree-links'] }),
       qc.invalidateQueries({ queryKey: ['tree-linked'] }),
+      qc.invalidateQueries({ queryKey: ['edit-history'] }),
     ])
   return {
     create: useMutation({
