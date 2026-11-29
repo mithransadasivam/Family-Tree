@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.test import TestCase
 
 from communities.models import Community, CommunityMember, CommunityTree
@@ -71,7 +73,6 @@ class HiddenBirthDateAndPhotoTests(TestCase):
     """Birth date and photo can be hidden; the owner still sees them, and age is not leaked."""
 
     def setUp(self):
-        from datetime import date
         self.owner = make_user('owner')
         self.viewer = make_user('viewer')
         self.member = make_user('member')
@@ -97,7 +98,7 @@ class HiddenBirthDateAndPhotoTests(TestCase):
     def test_defaults_stay_visible(self):
         self.assertTrue(self.shown.birth_date_public and self.shown.photo_public)
         shown = self._people(self.viewer)['Shown']
-        self.assertTrue(shown['birth_date'] and shown['photo_url'])
+        self.assertTrue(shown['birth_year'] and shown['photo_url'])
 
     def test_hidden_values_are_blank_for_viewers_and_family(self):
         for user in (self.viewer, self.member):
@@ -111,12 +112,12 @@ class HiddenBirthDateAndPhotoTests(TestCase):
         self.assertTrue(hidden['birth_date'])
         self.assertEqual(hidden['photo_url'], 'https://x.test/b.png')
 
-    def test_hidden_birth_date_does_not_leak_through_age_search(self):
+    def test_hidden_birth_year_is_neither_shown_nor_searchable(self):
         c = client_for(self.viewer)
         rows = {r['first_name']: r for r in c.get(f'/api/communities/{self.community.id}/people/').json()['results']}
-        self.assertEqual(rows['Shown']['age'], 30)
-        self.assertIsNone(rows['Hidden']['age'])
-        found = c.get(f'/api/communities/{self.community.id}/people/?age=30').json()['results']
+        self.assertEqual(rows['Shown']['birth_year'], date.today().year - 30)
+        self.assertIsNone(rows['Hidden']['birth_year'])
+        found = c.get(f'/api/communities/{self.community.id}/people/?birth_year={date.today().year - 30}').json()['results']
         self.assertEqual([r['first_name'] for r in found], ['Shown'])
 
     def test_family_member_cannot_overwrite_a_hidden_value_or_unhide_it(self):
@@ -150,7 +151,6 @@ class BirthYearSearchTests(TestCase):
     """Search by birth year (and gender): who is found, who is never leaked, and where to open them."""
 
     def setUp(self):
-        from datetime import date
         self.owner = make_user('owner')
         self.viewer = make_user('viewer')
         self.community = Community.objects.create(name='Village', owner=self.viewer)
@@ -200,7 +200,6 @@ class BirthYearSearchTests(TestCase):
         self.assertEqual(rows['GirlB2010']['tree_id'], self.other_tree.id)
 
     def test_only_families_shared_with_the_community_are_searched(self):
-        from datetime import date
         private = make_tree(self.owner, 'Not shared')
         FamilyMember.objects.create(tree=private, first_name='Secret2010', gender='male', birth_date=date(2010, 1, 1))
         self.assertNotIn('Secret2010', self.names(birth_year=2010))
@@ -217,3 +216,45 @@ class BirthYearSearchTests(TestCase):
     def test_non_members_still_cannot_search(self):
         self.assertEqual(client_for(make_user('stranger')).get(
             f'/api/communities/{self.community.id}/people/?birth_year=2010').status_code, 404)
+
+
+class OnlyTheYearIsPublicTests(TestCase):
+    """Outsiders get a birth year, never the month or day; the family and the owner still do."""
+
+    def setUp(self):
+        from family_trees.models import TreeMember
+        self.owner = make_user('owner')
+        self.family = make_user('family')
+        self.outsider = make_user('outsider')
+        self.community = Community.objects.create(name='Village', owner=self.outsider)
+        for u in (self.outsider, self.family, self.owner):
+            CommunityMember.objects.create(community=self.community, user=u, role='member')
+        self.tree = make_tree(self.owner, 'T')
+        TreeMember.objects.create(tree=self.tree, user=self.family, role='member')
+        CommunityTree.objects.create(community=self.community, tree=self.tree, added_by=self.owner)
+        FamilyMember.objects.create(tree=self.tree, first_name='Pat', gender='male', birth_date=date(2004, 5, 17))
+        self.url = f'/api/communities/{self.community.id}/trees/{self.tree.id}/'
+
+    def pat(self, user):
+        return next(m for m in client_for(user).get(self.url).json()['members'] if m['first_name'] == 'Pat')
+
+    def test_a_community_member_outside_the_family_sees_only_the_year(self):
+        pat = self.pat(self.outsider)
+        self.assertEqual((pat['birth_year'], pat['birth_date']), (2004, None))
+
+    def test_the_family_and_the_owner_still_see_the_full_date(self):
+        for user in (self.family, self.owner):
+            pat = self.pat(user)
+            self.assertEqual((pat['birth_year'], pat['birth_date']), (2004, '2004-05-17'))
+
+    def test_the_month_and_day_appear_nowhere_in_what_an_outsider_receives(self):
+        raw = client_for(self.outsider).get(self.url).content.decode()
+        self.assertNotIn('2004-05-17', raw)
+        search = client_for(self.outsider).get(f'/api/communities/{self.community.id}/people/').content.decode()
+        self.assertNotIn('2004-05-17', search)
+        self.assertNotIn('"age"', search)
+
+    def test_there_is_no_age_search(self):
+        rows = client_for(self.outsider).get(f'/api/communities/{self.community.id}/people/?age=30&age_min=40').json()
+        self.assertEqual(len(rows['results']), 1)  # age filters are gone, so they narrow nothing
+        self.assertNotIn('age', rows['results'][0])

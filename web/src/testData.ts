@@ -29,6 +29,7 @@ const person = (id: number, first_name: string): Member => ({
   photo_url: '',
   photo_public: true,
   birth_date: null,
+  birth_year: null,
   birth_date_public: true,
   birth_place: '',
   death_date: null,

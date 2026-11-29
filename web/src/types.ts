@@ -129,8 +129,11 @@ export interface Member {
   photo_url: string
   /** False = the photo is hidden from everyone but the family owner and the person. */
   photo_public: boolean
+  /** Null for someone only looked in on (a shared community tree): they get `birth_year`, never the month or day. */
   birth_date: string | null
-  /** False = the birth date (and age) is hidden from everyone but the family owner and the person. */
+  /** The year of birth, whenever it may be shown. This is the only part of a birth date that is public. */
+  birth_year: number | null
+  /** False = the birth date is hidden from everyone but the family owner and the person. */
   birth_date_public: boolean
   birth_place: string
   death_date: string | null
@@ -168,8 +171,7 @@ export interface CommunityPerson {
   first_name: string
   last_name: string
   gender: Gender
-  age: number | null
-  /** Null when not recorded or hidden by its owner. */
+  /** Null when not recorded or hidden by its owner. There is no age: it would give away the month and day. */
   birth_year: number | null
   deceased: boolean
   phone: string

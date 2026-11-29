@@ -200,6 +200,9 @@ class TreeLinkCombinedView(APIView):
             trees[link.tree_a_id] = link.tree_a
             trees[link.tree_b_id] = link.tree_b
         members = FamilyMember.objects.filter(tree_id__in=trees).select_related('tree')
+        # Families the viewer is not a member of are only looked in on: birth years, not month or day.
+        mine = set(TreeMember.objects.filter(user=user, tree_id__in=trees).values_list('tree_id', flat=True))
+        outside = set(trees) - mine
         rels = list(Relationship.objects.filter(tree_id__in=trees).select_related('relationship_type'))
         relationships = RelationshipSerializer(rels, many=True).data
         # A link behaves like one more relationship line. Its id is negative so it can never be
@@ -214,6 +217,7 @@ class TreeLinkCombinedView(APIView):
         return Response({
             'tree': {'id': tree.id, 'tree_name': tree.tree_name},
             'trees': [{'id': t.id, 'tree_name': t.tree_name} for t in trees.values()],
-            'members': FamilyMemberSerializer(members, many=True, context={'viewer': user}).data,
+            'members': FamilyMemberSerializer(
+                members, many=True, context={'viewer': user, 'year_only_trees': outside}).data,
             'relationships': relationships,
         })

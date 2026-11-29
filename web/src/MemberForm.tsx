@@ -262,7 +262,7 @@ function EditForm({ treeId, member, onClose, onSaved }: Omit<Props, 'members' | 
                 <EyeToggle
                   on={f.birth_date_public}
                   onChange={(v) => setF((p) => ({ ...p, birth_date_public: v }))}
-                  label="birth date"
+                  label="birth year"
                 />
               )}
             </div>
@@ -272,6 +272,12 @@ function EditForm({ treeId, member, onClose, onSaved }: Omit<Props, 'members' | 
             <input value={f.birth_place} onChange={set('birth_place')} />
           </label>
         </div>
+        {!staff && (
+          <p className="muted small">
+            Only the birth year is shown outside your family, for example to a community. The month and day stay
+            private to your family.
+          </p>
+        )}
         <div className="field">
           <span>Photo link</span>
           <div className="row wrap">

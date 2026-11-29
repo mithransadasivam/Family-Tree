@@ -259,8 +259,11 @@ export function buildGraph(rels: Relationship[]): Graph {
  * A fixed order for people that depends on who they are, not on when they were entered: oldest
  * first, then by name. Id is only the last resort, for two people who are otherwise identical.
  */
+/** Sort key for age: the full date when known, else just the year (people from other families). */
+const birthKey = (m: Member) => m.birth_date ?? (m.birth_year ? String(m.birth_year) : '9999')
+
 export const canonicalOrder = (a: Member, b: Member) =>
-  (a.birth_date ?? '9999').localeCompare(b.birth_date ?? '9999') ||
+  birthKey(a).localeCompare(birthKey(b)) ||
   a.first_name.localeCompare(b.first_name) ||
   a.last_name.localeCompare(b.last_name) ||
   a.id - b.id
@@ -298,8 +301,7 @@ export interface Unit {
   refs: number[]
 }
 
-const byBirth = (a: Member, b: Member) =>
-  (a.birth_date ?? '9999').localeCompare(b.birth_date ?? '9999') || a.id - b.id
+const byBirth = (a: Member, b: Member) => birthKey(a).localeCompare(birthKey(b)) || a.id - b.id
 
 /**
  * Turn the whole family graph into a forest of unit trees. `mainId` is drawn first (leftmost);

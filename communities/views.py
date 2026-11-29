@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 
 from family_members.models import FamilyMember
 from family_members.serializers import FamilyMemberSerializer
-from family_trees.models import FamilyTree
+from family_trees.models import FamilyTree, TreeMember
 from relationships.models import Relationship
 from relationships.serializers import RelationshipSerializer
 from users.models import User
@@ -30,6 +30,10 @@ def full_name(user):
 
 def err(message, code=status.HTTP_400_BAD_REQUEST):
     return Response({'error': message}, status=code)
+
+
+def is_family_member(tree, user):
+    return TreeMember.objects.filter(tree=tree, user=user).exists()
 
 
 def membership(community, user):
@@ -339,7 +343,11 @@ class CommunityTreeDetailView(APIView):
         rels = Relationship.objects.filter(tree=tree).select_related('relationship_type')
         return Response({
             'tree': {'id': tree.id, 'tree_name': tree.tree_name},
-            'members': FamilyMemberSerializer(members, many=True, context={'viewer': user}).data,
+            # Someone looking at a family they are not part of gets birth years, never month or day.
+            'members': FamilyMemberSerializer(members, many=True, context={
+                'viewer': user,
+                'year_only_trees': set() if is_family_member(tree, user) else {tree.id},
+            }).data,
             'relationships': RelationshipSerializer(rels, many=True).data,
         })
 

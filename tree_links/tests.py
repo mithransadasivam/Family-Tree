@@ -166,6 +166,19 @@ class TreeLinkTests(TestCase):
         self.assertEqual(members['Ramanathan']['phone'], '555')
         self.assertIsNone(members['Kid']['birth_date'])
 
+    def test_people_of_a_family_you_are_not_in_show_only_a_birth_year(self):
+        self.ram.birth_date = '1968-03-09'
+        self.ram.save()
+        self.choc.birth_date = '1970-07-21'
+        self.choc.save()
+        # chitha owns the Ramanathan family and is not in the father's family; the viewer is in both.
+        outsider_view = {m['first_name']: m for m in self.combined(self.chitha, self.chitha_tree).json()['members']}
+        self.approve()
+        view = {m['first_name']: m for m in self.combined(self.chitha, self.chitha_tree).json()['members']}
+        self.assertEqual((view['Chockalingam']['birth_year'], view['Chockalingam']['birth_date']), (1970, None))
+        self.assertEqual((view['Ramanathan']['birth_year'], view['Ramanathan']['birth_date']), (1968, '1968-03-09'))
+        self.assertNotIn('Chockalingam', outsider_view)  # before linking, not visible at all
+
     def test_non_members_cannot_open_it(self):
         self.approve()
         self.assertEqual(self.combined(self.stranger, self.father_tree).status_code, 404)

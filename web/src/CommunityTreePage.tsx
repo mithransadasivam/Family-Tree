@@ -98,7 +98,7 @@ export default function CommunityTreePage() {
 
       {tree && (
         <p className="staff-banner" role="note">
-          Shared with this community · view only. Private phone numbers, emails and addresses are hidden.
+          Shared with this community · view only. Private phone numbers, emails and addresses are hidden, and birth dates show only the year.
         </p>
       )}
 

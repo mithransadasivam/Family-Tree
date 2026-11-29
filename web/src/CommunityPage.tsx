@@ -27,31 +27,23 @@ function useDebounced<T>(value: T, ms = 300): T {
 function People({ id, hasFamilies }: { id: number; hasFamilies: boolean }) {
   const [name, setName] = useState('')
   const [gender, setGender] = useState<GenderFilter>('')
-  const [ageMin, setAgeMin] = useState('')
-  const [ageMax, setAgeMax] = useState('')
   const [year, setYear] = useState('')
   const [limit, setLimit] = useState(PAGE)
 
   const dName = useDebounced(name.trim())
-  const dMin = useDebounced(ageMin.trim())
-  const dMax = useDebounced(ageMax.trim())
   const dYear = useDebounced(year.trim())
   const params = new URLSearchParams()
   if (dName) params.set('q', dName)
   if (gender) params.set('gender', gender)
-  if (dMin) params.set('age_min', dMin)
-  if (dMax) params.set('age_max', dMax)
   if (dYear) params.set('birth_year', dYear)
   params.set('living', 'yes') // only people who are alive
   params.set('limit', String(limit))
   const people = useCommunityPeople(id, params.toString())
 
-  const filtered = Boolean(dName || gender || dMin || dMax || dYear)
+  const filtered = Boolean(dName || gender || dYear)
   const clear = () => {
     setName('')
     setGender('')
-    setAgeMin('')
-    setAgeMax('')
     setYear('')
     setLimit(PAGE)
   }
@@ -111,28 +103,6 @@ function People({ id, hasFamilies }: { id: number; hasFamilies: boolean }) {
               onChange={(e) => change(setYear)(e.target.value.replace(/\D/g, '').slice(0, 4))}
             />
           </div>
-          <div className="field">
-            Age
-            <div className="row">
-              <input
-                className="age-input"
-                inputMode="numeric"
-                placeholder="From"
-                aria-label="Minimum age"
-                value={ageMin}
-                onChange={(e) => change(setAgeMin)(e.target.value.replace(/\D/g, '').slice(0, 3))}
-              />
-              <span className="muted">to</span>
-              <input
-                className="age-input"
-                inputMode="numeric"
-                placeholder="To"
-                aria-label="Maximum age"
-                value={ageMax}
-                onChange={(e) => change(setAgeMax)(e.target.value.replace(/\D/g, '').slice(0, 3))}
-              />
-            </div>
-          </div>
           {filtered && (
             <button className="ghost" onClick={clear}>
               Clear filters
@@ -140,8 +110,8 @@ function People({ id, hasFamilies }: { id: number; hasFamilies: boolean }) {
           )}
         </div>
         <p className="muted small">
-          To search by one age, put the same number in both boxes. Only living people are listed, and the age and birth
-          year filters need a birth date that its owner has not hidden. Click a person to open their family tree.
+          Only living people are listed. The birth year filter needs a birth year its owner has not hidden; only the year
+          is ever shown, never the month or day. Click a person to open their family tree.
         </p>
       </div>
 
@@ -168,8 +138,8 @@ function People({ id, hasFamilies }: { id: number; hasFamilies: boolean }) {
               {p.gender === 'male' && <Mars size={14} className="gender-inline" aria-label="Male" />}
               {p.gender === 'female' && <Venus size={14} className="gender-inline" aria-label="Female" />}
               <div className="muted small">
-                {p.deceased ? 'Deceased' : p.age !== null ? `${p.age} years old` : 'Age not recorded'}
-                {p.birth_year !== null && ` · born ${p.birth_year}`}
+                {p.birth_year !== null ? `Born ${p.birth_year}` : 'Birth year not recorded'}
+                {p.deceased && ' · Deceased'}
               </div>
             </div>
             {p.phone && (
@@ -234,7 +204,7 @@ export default function CommunityPage() {
         )}
         <p className="muted small">
           Sharing a family lets members of this community search its people and open the whole family tree, view only.
-          They see names, photos, dates, places and how everyone is related. Phone numbers, emails and addresses stay
+          They see names, photos, birth years, places and how everyone is related. Birth months and days stay private. Phone numbers, emails and addresses stay
           hidden unless you marked them public (the eye button when editing a person). You can stop sharing at any time.
         </p>
         {d.my_trees.length === 0 && <p className="muted">You do not own a family yet. Create one from the <Link to="/">families page</Link>, or ask the owner of your family to share it here.</p>}

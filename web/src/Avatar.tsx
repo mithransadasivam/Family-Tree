@@ -11,8 +11,8 @@ export const initials = (m: Pick<Member, 'first_name' | 'last_name'>) =>
 const HUES = [152, 42, 188, 18, 285, 98, 215, 340]
 export const hueFor = (id: number) => HUES[Math.abs(id) % HUES.length]
 
-export const lifespan = (m: Pick<Member, 'birth_date' | 'death_date'>) => {
-  const b = m.birth_date?.slice(0, 4)
+export const lifespan = (m: Pick<Member, 'birth_date' | 'death_date'> & { birth_year?: number | null }) => {
+  const b = m.birth_date?.slice(0, 4) ?? (m.birth_year ? String(m.birth_year) : undefined)
   const d = m.death_date?.slice(0, 4)
   if (b && d) return `${b} – ${d}`
   if (b) return `b. ${b}`

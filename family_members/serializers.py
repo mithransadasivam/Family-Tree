@@ -26,13 +26,22 @@ class FamilyMemberSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         viewer = self.context.get('viewer')
-        if not can_see_private(instance, viewer):
+        private_ok = can_see_private(instance, viewer)
+        if not private_ok:
             for field, flag in PRIVATE_FIELDS:
                 if not getattr(instance, flag):
                     data[field] = ''
             for field, flag, blank in HIDEABLE_FIELDS:
                 if not getattr(instance, flag):
                     data[field] = blank
+        # `birth_year` is what anyone outside the family may know. Families a viewer is only looking
+        # in on (a shared community tree, a linked family they do not belong to) get the year and
+        # never the month or day, which stay with the family, the tree owner and the person.
+        birth = instance.birth_date
+        shown = bool(birth) and (private_ok or instance.birth_date_public)
+        data['birth_year'] = birth.year if shown else None
+        if shown and not private_ok and instance.tree_id in self.context.get('year_only_trees', ()):
+            data['birth_date'] = None
         return data
 
     def validate_tree(self, tree):

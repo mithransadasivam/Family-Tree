@@ -1,4 +1,7 @@
-"""People search inside a community: only trees their owners shared, only a basic card per person."""
+"""People search inside a community: only trees their owners shared, only a basic card per person.
+
+There is no age search on purpose: an age (or an age range) changes on a birthday, so it would give
+away the month and day of a birth. Only the birth year is ever searchable or shown."""
 from datetime import date
 
 from django.db.models import Q
@@ -21,20 +24,6 @@ GENDERS = ('male', 'female', 'other')
 MAX_PAGE = 50
 
 
-def years_before(today, years):
-    try:
-        return today.replace(year=today.year - years)
-    except ValueError:  # 29 February
-        return today.replace(year=today.year - years, day=28)
-
-
-def age_of(member, today):
-    if member.death_date or not member.birth_date or not member.birth_date_public:
-        return None
-    b = member.birth_date
-    return today.year - b.year - ((today.month, today.day) < (b.month, b.day))
-
-
 def inferred_genders(tree_ids):
     out = {}
     rels = Relationship.objects.filter(
@@ -46,7 +35,7 @@ def inferred_genders(tree_ids):
     return out
 
 
-def parse_int(value, low=0, high=130, label='Ages'):
+def parse_int(value, low, high, label):
     if value in (None, ''):
         return None
     try:
@@ -66,22 +55,6 @@ def search_people(community, params, today=None):
 
     for token in (params.get('q') or '').split()[:5]:
         qs = qs.filter(Q(first_name__icontains=token) | Q(last_name__icontains=token))
-
-    age = parse_int(params.get('age'))
-    age_min = parse_int(params.get('age_min'))
-    age_max = parse_int(params.get('age_max'))
-    if age is not None:
-        age_min = age_max = age
-    if age_min is not None and age_max is not None and age_min > age_max:
-        raise ValueError('The minimum age is above the maximum age')
-    if age_min is not None or age_max is not None:
-        # Ages are for living people, and only where the birth date is not hidden.
-        qs = qs.filter(death_date__isnull=True, birth_date__isnull=False, birth_date_public=True)
-        if age_min is not None:
-            qs = qs.filter(birth_date__lte=years_before(today, age_min))
-        if age_max is not None:
-            # Still age_max today means born after (today - (age_max + 1) years).
-            qs = qs.filter(birth_date__gt=years_before(today, age_max + 1))
 
     # Born in a given year. A birth date its owner hid is never matched, so a hidden year cannot be
     # found by guessing it.
@@ -109,7 +82,6 @@ def search_people(community, params, today=None):
             'first_name': m.first_name,
             'last_name': m.last_name,
             'gender': gender,
-            'age': age_of(m, today),
             'birth_year': m.birth_date.year if m.birth_date and m.birth_date_public else None,
             # Which shared family the person is in, so the page can open that tree on them.
             'tree_id': m.tree_id,
