@@ -33,6 +33,8 @@ describe('the family history shows what staff changed', () => {
           : path === '/api/family-trees/' ? [TREE]
           : path === '/api/edit-history/' ? HISTORY
           : path === '/api/join-requests/' ? []
+          : path === '/api/tree-links/' ? []
+          : path === '/api/family-members/' || path === '/api/relationship-types/' ? []
           : {}
         return new Response(JSON.stringify(body), { status: 200 })
       }),

@@ -200,6 +200,9 @@ describe('staff edit mode: every write goes to the staff endpoints, and only tho
     const first = screen.getByDisplayValue('Ben')
     await user.clear(first)
     await user.type(first, 'Benji')
+    // Gender is required: Ben has none recorded, so Save waits until one is chosen.
+    expect(screen.getByRole('button', { name: /save changes/i })).toHaveProperty('disabled', true)
+    await user.click(screen.getByRole('button', { name: /gender: not set/i }))
     await user.click(screen.getByRole('button', { name: /save changes/i }))
     await waitFor(() => expect(writes().length).toBe(1))
     expect(writes()[0].method).toBe('PATCH')

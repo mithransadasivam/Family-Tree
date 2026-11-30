@@ -24,7 +24,8 @@ export default function TreePage() {
   const members = useMembers(treeId)
   const rels = useRelationships(treeId)
   const links = useTreeLinks(treeId)
-  const hasLinks = (links.data ?? []).some((l) => l.status === 'approved')
+  // An optional extra: if the request fails the tree page must still work.
+  const hasLinks = Array.isArray(links.data) && links.data.some((l) => l.status === 'approved')
 
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [focus, setFocus] = useState<{ id: number; n: number } | null>(null)

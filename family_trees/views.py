@@ -1,6 +1,8 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from django.db import transaction
+from family_members.models import FamilyMember
 from .models import FamilyTree, TreeMember
 from .serializers import FamilyTreeSerializer
 from users.models import User
@@ -88,6 +90,10 @@ class LeaveTreeView(APIView):
             return Response({'error': 'Not a member'}, status=status.HTTP_403_FORBIDDEN)
         if membership.role == 'owner':
             return Response({'error': 'The tree owner cannot leave the tree'}, status=status.HTTP_400_BAD_REQUEST)
-        membership.delete()
+        with transaction.atomic():
+            membership.delete()
+            # Someone who left no longer belongs to the family, so the person in the tree who was linked
+            # to their account must stop pointing at it. The person stays; the owner can link them again.
+            FamilyMember.objects.filter(tree=tree, user=user).update(user=None)
         log_edit(tree, 'tree_member', user.id, user, f'{display_name(user)} left the tree')
         return Response({'message': f'You have left {tree.tree_name}'}, status=status.HTTP_200_OK)

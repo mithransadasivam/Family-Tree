@@ -34,6 +34,7 @@ function fakeBackend(me: User) {
         else if (path.startsWith('/api/family-members/')) body = MEMBERS
         else if (path.startsWith('/api/relationships/')) body = SIBLINGS
         else if (path.startsWith('/api/relationship-types/')) body = TYPES
+        else if (path.startsWith('/api/tree-links/')) body = [] // no linked families
       }
       return new Response(JSON.stringify(body), { status: 200 })
     }),

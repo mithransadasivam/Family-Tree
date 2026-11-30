@@ -111,3 +111,43 @@ class OwnerPrivacyTests(TestCase):
         me = client_for(self.owner).get('/api/users/me/').json()
         self.assertEqual(me['phone'], '555-0100')
         self.assertIn('profile', me)
+
+
+class LeavingAFamilyTests(TestCase):
+    """Leaving a family must not leave a person in it linked to the account that left."""
+
+    def setUp(self):
+        self.owner = make_user('owner')
+        self.leaver = make_user('leaver')
+        self.stayer = make_user('stayer')
+        self.tree = make_tree(self.owner, 'Family')
+        join(self.tree, self.leaver)
+        join(self.tree, self.stayer)
+        self.me = FamilyMember.objects.create(tree=self.tree, first_name='Leaver', user=self.leaver, phone='555')
+        self.other = FamilyMember.objects.create(tree=self.tree, first_name='Stayer', user=self.stayer)
+        self.url = f'/api/family-trees/{self.tree.id}/leave/'
+
+    def test_leaving_unlinks_the_persons_account_but_keeps_the_person(self):
+        self.assertEqual(client_for(self.leaver).post(self.url).status_code, 200)
+        self.me.refresh_from_db()
+        self.assertIsNone(self.me.user_id)
+        self.assertEqual((self.me.first_name, self.me.phone), ('Leaver', '555'))
+        self.assertFalse(TreeMember.objects.filter(tree=self.tree, user=self.leaver).exists())
+
+    def test_nobody_else_is_unlinked(self):
+        client_for(self.leaver).post(self.url)
+        self.other.refresh_from_db()
+        self.assertEqual(self.other.user_id, self.stayer.id)
+
+    def test_the_account_that_left_can_no_longer_read_that_persons_private_details(self):
+        community = Community.objects.create(name='C', owner=self.leaver)
+        CommunityMember.objects.create(community=community, user=self.leaver, role='owner')
+        CommunityMember.objects.create(community=community, user=self.owner, role='member')
+        CommunityTree.objects.create(community=community, tree=self.tree, added_by=self.owner)
+        client_for(self.leaver).post(self.url)
+        people = client_for(self.leaver).get(f'/api/communities/{community.id}/trees/{self.tree.id}/').json()['members']
+        me = next(m for m in people if m['first_name'] == 'Leaver')
+        self.assertEqual(me['phone'], '')  # private, and no longer theirs to see
+
+    def test_the_owner_still_cannot_leave(self):
+        self.assertEqual(client_for(self.owner).post(self.url).status_code, 400)
